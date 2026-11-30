@@ -11,9 +11,9 @@
 
 **See all 98 MTR stations coloured by live service status on the official map.**
 
-[Live demo](https://mtr-station-status-map.onrender.com) · [DATA.GOV.HK](https://data.gov.hk/) · [How it works](#how-it-works)
+🔗 [Live demo](https://mtr-station-status-map.onrender.com) · [How it works](#how-it-works)
 
-This projet is an unofficial demo, statuses inferred from public APIs, not official announcements · map artwork from © MTR Corporation Limited
+This project is an unofficial demo, statuses inferred from public APIs, not official announcements · map artwork © MTR Corporation Limited
 
 ## About this project
 

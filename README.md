@@ -7,13 +7,13 @@
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white) &nbsp;
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**在港鐵官方地圖上，以顏色即時顯示全部 98 個車站的服務狀態。**
-
-[🔗 線上示範](https://mtr-station-status-map.onrender.com) · [DATA.GOV.HK](https://data.gov.hk/) · [如何運作](#如何運作)
-
 > 🌐 語言：**繁體中文** · [English](README.EN.md)
 
-本專案為非官方示範，而狀態由公開 API 推算，並非官方公布 · 港鐵路綫圖來自 © 香港鐵路有限公司
+**在港鐵官方地圖上，以顏色即時顯示全部 98 個車站的服務狀態。**
+
+🔗 [線上示範](https://mtr-station-status-map.onrender.com) · [如何運作](#如何運作)
+
+本專案為非官方示範，而狀態由公開 API 推算，並非官方公布 · 港鐵路綫圖 © 香港鐵路有限公司
 
 ## 關於本專案
 
