@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LineStatus, StationObservation } from '../domain/status';
+import type { LocalizedText } from '../i18n';
 import {
   getSnapshot,
   requestFullScan,
@@ -57,8 +58,8 @@ export interface StatusSync {
   lastFullScanAt: number | null;
   isSyncing: boolean;
   progress: { done: number; total: number };
-  error?: string;
-  lastPlan: string;
+  error?: LocalizedText;
+  lastPlan: LocalizedText;
   refresh: () => void;
   fullScan: () => void;
 }
@@ -76,8 +77,8 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
   const [lastFullScanAt, setLastFullScanAt] = useState<number | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
-  const [error, setError] = useState<string | undefined>();
-  const [lastPlan, setLastPlan] = useState('準備中');
+  const [error, setError] = useState<LocalizedText | undefined>();
+  const [lastPlan, setLastPlan] = useState<LocalizedText>({ tc: '準備中', en: 'Preparing' });
 
   const observationsRef = useRef<Record<string, StationObservation>>({});
   const lineStatusesRef = useRef<Record<string, LineStatus>>({});
@@ -125,8 +126,12 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
     setLastFullScanAt(lastFullScanAtRef.current);
     setProgress(snapshot.scan);
     setIsSyncing(actionActiveRef.current || (snapshot.scan.total > 0 && snapshot.scan.done < snapshot.scan.total));
-    setLastPlan(snapshot.degraded ? '上游節流中 · 保留上次資料' : snapshot.lastPlan);
-    setError(snapshot.degraded ? '上游節流中，部分資料稍後更新。' : undefined);
+    setLastPlan(snapshot.degraded
+      ? { tc: '上游節流中 · 保留上次資料', en: 'Upstream throttled · keeping last data' }
+      : snapshot.lastPlan);
+    setError(snapshot.degraded
+      ? { tc: '上游節流中，部分資料稍後更新。', en: 'Upstream throttled; some data will update shortly.' }
+      : undefined);
     persist();
   }, [persist]);
 
@@ -166,7 +171,8 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
       applySnapshot(await getSnapshot(controller.signal));
     } catch (cause) {
       if (!controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : '無法取得伺服器資料');
+        const message = cause instanceof Error ? cause.message : 'unknown error';
+        setError({ tc: `無法取得伺服器資料：${message}`, en: `Cannot reach server: ${message}` });
       }
     } finally {
       busyRef.current = false;
@@ -185,7 +191,7 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
 
   const act = useCallback(async (
     request: () => Promise<Snapshot>,
-    pendingPlan: string,
+    pendingPlan: LocalizedText,
   ) => {
     actionActiveRef.current = true;
     setIsSyncing(true);
@@ -194,7 +200,8 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
       applySnapshot(await request());
     } catch (cause) {
       actionActiveRef.current = false;
-      setError(cause instanceof Error ? cause.message : '要求更新失敗');
+      const message = cause instanceof Error ? cause.message : 'unknown error';
+      setError({ tc: `要求更新失敗：${message}`, en: `Request failed: ${message}` });
       setIsSyncing(false);
     } finally {
       scheduleFollowUp();
@@ -223,7 +230,11 @@ export function useStatusSync(autoRefresh: boolean, initialSnapshot?: Snapshot):
     progress,
     error,
     lastPlan,
-    refresh: () => { void act(requestRefresh, '已送出更新要求…'); },
-    fullScan: () => { void act(requestFullScan, '已送出完整掃瞄要求…'); },
+    refresh: () => {
+      void act(requestRefresh, { tc: '已送出更新要求…', en: 'Refresh requested…' });
+    },
+    fullScan: () => {
+      void act(requestFullScan, { tc: '已送出完整掃瞄要求', en: 'Full scan requested' });
+    },
   };
 }

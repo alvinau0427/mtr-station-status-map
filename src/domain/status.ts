@@ -46,6 +46,9 @@ export interface StatusResult {
   labelTc: string;
   labelEn: string;
   detail?: string;
+  detailEn?: string;
+  /** True when detail is verbatim upstream text rather than our own copy. */
+  rawDetail?: boolean;
   url?: string;
   stale?: boolean;
 }
@@ -61,6 +64,8 @@ const LABELS: Record<StationStatus, { tc: string; en: string }> = {
   unknown: { tc: '資料載入中', en: 'Loading' },
   error: { tc: '無法取得資料', en: 'Data unavailable' },
 };
+
+export { LABELS as STATUS_LABELS };
 
 const SEVERITY: Record<StationStatus, number> = {
   disruption: 7,
@@ -94,23 +99,28 @@ export function inferStatus(
 ): StatusResult {
   let result: StatusResult;
 
-  const label = (status: StationStatus, detail?: string, url?: string): StatusResult => ({
+  const label = (status: StationStatus, detail?: string, url?: string, detailEn?: string): StatusResult => ({
     status,
     labelTc: LABELS[status].tc,
     labelEn: LABELS[status].en,
     detail,
+    detailEn,
+    rawDetail: detailEn === undefined && Boolean(detail),
     url,
   });
+
+  const lineAlertTc = '路線層級通報；未能取得車站資料';
+  const lineAlertEn = 'Line-level alert; station detail unavailable';
 
   if (lineStatus === 'grey') {
     result = label('non-service');
   } else if (!observation) {
-    if (lineStatus === 'red') result = label('disruption', 'Line-level alert; station detail unavailable');
-    else if (lineStatus === 'yellow') result = label('delay', 'Line-level alert; station detail unavailable');
+    if (lineStatus === 'red') result = label('disruption', lineAlertTc, undefined, lineAlertEn);
+    else if (lineStatus === 'yellow') result = label('delay', lineAlertTc, undefined, lineAlertEn);
     else if (lineStatus === 'green') {
       // Provisional first paint: RYG says the line is fine, station-level
       // observations have not arrived yet (cold start / warming server).
-      result = label('normal', '初步判斷：等待站級資料');
+      result = label('normal', '初步判斷：等待站級資料', undefined, 'Provisional: awaiting station data');
     } else result = label('unknown');
   } else if (!observation.api) {
     result = observation.error
@@ -125,15 +135,17 @@ export function inferStatus(
     } else {
       const arrivals = [...api.up, ...api.down];
       if (api.isdelay === 'Y') {
-        if (arrivals.length === 0) result = label('data-unavailable', 'No train data returned while the API reports a delay.');
+        if (arrivals.length === 0) result = label('data-unavailable', 'API 回報延誤，但沒有列車資料。', undefined, 'No train data returned while the API reports a delay.');
         else {
           const gap = Math.max(maxHeadway(api.up), maxHeadway(api.down));
-          result = label('delay', gap >= 10 ? `最大班距約 ${gap} 分鐘。` : undefined);
+          result = gap >= 10
+            ? label('delay', `最大班距約 ${gap} 分鐘。`, undefined, `Max headway ≈ ${gap} min.`)
+            : label('delay');
         }
       } else if (arrivals.length === 0) {
         // e.g. Racecourse outside racedays. A successful API response with no
         // trains is not a data error — it means no service at present.
-        result = label('no-trains', 'API 回報成功，但目前沒有班次（可能非服務時間或特別安排）。');
+        result = label('no-trains', 'API 回報成功，但目前沒有班次（可能非服務時間或特別安排）。', undefined, 'API responded successfully, but no trains are running (possibly non-service hours or special arrangements).');
       } else {
         result = label('normal');
       }
@@ -141,12 +153,13 @@ export function inferStatus(
   }
 
   if (observation?.stale && result.status !== 'unknown') {
-    const lastKnown = result.labelTc;
     result = {
       status: 'unknown',
       labelTc: '資料過期',
       labelEn: 'Stale data',
-      detail: `上次已知狀態：${lastKnown}。此為上一次成功取得的資料，可能已過期。`,
+      detail: `上次已知狀態：${result.labelTc}。此為上一次成功取得的資料，可能已過期。`,
+      detailEn: `Last known status: ${result.labelEn}. This is the last successful observation and may be out of date.`,
+      rawDetail: false,
       url: result.url,
       stale: true,
     };

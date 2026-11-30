@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLang, type LocalizedText } from '../i18n';
 
 interface Props {
   lastUpdated?: string | null;
@@ -9,16 +10,11 @@ interface Props {
   onRefresh: () => void;
   onFullScan: () => void;
   isFetching: boolean;
-  error?: string;
+  error?: LocalizedText;
   counts: Record<string, number>;
-  lastPlan: string;
+  lastPlan: LocalizedText;
   lastFullScanAt: number | null;
 }
-
-const time = (value?: string | number | null) => {
-  if (!value) return '—';
-  return new Date(value).toLocaleTimeString('zh-Hant', { hour12: false });
-};
 
 function BusyLabel({ children }: { children: string }) {
   return (
@@ -34,40 +30,53 @@ export default function Toolbar({
   isFetching, error, counts, lastPlan, lastFullScanAt,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { lang, t, toggleLang, time, statusLabelByCode, localized } = useLang();
   const syncing = progress.total > 0 && progress.done < progress.total;
+  const errorText = localized(error);
+  const planText = localized(lastPlan);
+
+  const languageButton = (
+    <button
+      type="button"
+      onClick={toggleLang}
+      aria-label={lang === 'zh' ? 'Switch to English' : '切換至中文'}
+      className="inline-flex min-w-[2.5rem] items-center justify-center rounded-lg bg-white/20 px-2 py-1.5 text-xs font-semibold"
+    >
+      {t('langSwitch')}
+    </button>
+  );
 
   return (
     <header className="relative z-40 bg-ink px-4 py-2 text-white shadow-lg">
-      <div className="flex items-center gap-x-4 gap-y-1">
+      <div className="flex items-center gap-x-3 gap-y-1">
         <div className="mr-auto">
-          <h1 className="text-sm font-bold leading-tight sm:text-lg">港鐵車務狀況圖</h1>
-          <p className="hidden text-[10px] text-blue-200 sm:block">MTR Service Status Map</p>
+          <h1 className="text-sm font-bold leading-tight sm:text-lg">{t('appTitle')}</h1>
         </div>
 
         <div className="hidden items-center gap-3 text-xs sm:flex">
           {Object.entries(counts).slice(0, 4).map(([key, value]) => (
-            <span key={key} className="whitespace-nowrap text-blue-100">{key}: <b className="text-white">{value}</b></span>
+            <span key={key} className="whitespace-nowrap text-blue-100">{statusLabelByCode(key)}: <b className="text-white">{value}</b></span>
           ))}
         </div>
 
         <div className="text-right text-[11px] leading-tight">
           <div className={error ? 'text-red-300' : 'text-blue-100'}>
-            {error && <span className="mr-1 rounded bg-red-500/30 px-1.5 py-0.5 text-[10px]">降級模式</span>}
-            {error ?? (!hasSnapshot
-              ? '載入中…'
+            {error && <span className="mr-1 rounded bg-red-500/30 px-1.5 py-0.5 text-[10px]">{t('degraded')}</span>}
+            {errorText || (!hasSnapshot
+              ? t('loading')
               : isFetching
-                ? syncing ? `更新中 ${progress.done}/${progress.total}` : '同步中…'
-                : '已同步')}
+                ? syncing ? t('updating', { done: progress.done, total: progress.total }) : t('syncing')
+                : t('synced'))}
           </div>
           <div className="hidden text-blue-200 sm:block">
-            更新 {time(lastUpdated)} · 完整掃描 {time(lastFullScanAt)}
+            {t('updatedAt', { time: time(lastUpdated) })} · {t('scannedAt', { time: time(lastFullScanAt) })}
           </div>
-          <div className="hidden text-[10px] text-blue-300 sm:block">{lastPlan}</div>
+          <div className="hidden text-[10px] text-blue-300 sm:block">{planText}</div>
         </div>
 
         <label className="hidden cursor-pointer items-center gap-1 text-xs sm:flex">
           <input type="checkbox" checked={autoRefresh} onChange={onToggleAuto} className="accent-blue-400" />
-          自動更新
+          {t('autoRefresh')}
         </label>
         <button
           type="button"
@@ -76,22 +85,23 @@ export default function Toolbar({
           aria-live="polite"
           className="inline-flex min-w-[4.5rem] items-center justify-center rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink transition-transform active:scale-95 disabled:opacity-70"
         >
-          {isFetching ? <BusyLabel>更新中</BusyLabel> : '更新'}
+          {isFetching ? <BusyLabel>{t('updateBusy')}</BusyLabel> : t('update')}
         </button>
         <button
           type="button"
           onClick={onFullScan}
           disabled={isFetching}
-          title="完整掃描所有車站（約 121 個請求）"
+          title={t('fullScanHint')}
           className="hidden min-w-[5.5rem] items-center justify-center rounded-lg bg-blue-300 px-3 py-1.5 text-xs font-semibold text-ink transition-transform active:scale-95 disabled:opacity-70 sm:inline-flex"
         >
-          {isFetching ? <BusyLabel>掃瞄中</BusyLabel> : '完整掃描'}
+          {isFetching ? <BusyLabel>{t('fullScanBusy')}</BusyLabel> : t('fullScan')}
         </button>
+        <span className="hidden sm:inline">{languageButton}</span>
         <button
           type="button"
           onClick={() => setMenuOpen((value) => !value)}
           className="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold sm:hidden"
-          aria-label="更多選項"
+          aria-label={t('moreOptions')}
         >
           ⋯
         </button>
@@ -101,20 +111,23 @@ export default function Toolbar({
         <div className="absolute right-4 top-full z-50 mt-1 w-56 rounded-lg bg-white p-3 text-xs text-ink shadow-xl sm:hidden">
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" checked={autoRefresh} onChange={onToggleAuto} className="accent-blue-600" />
-            自動更新
+            {t('autoRefresh')}
           </label>
+          <div className="mt-2">{languageButton}</div>
           <button
             type="button"
             onClick={() => { onFullScan(); setMenuOpen(false); }}
             className="mt-2 w-full rounded bg-blue-100 px-2 py-1.5 font-semibold transition-transform active:scale-95"
           >
-            {isFetching ? <BusyLabel>掃瞄中</BusyLabel> : '完整掃描'}
+            {isFetching ? <BusyLabel>{t('fullScanBusy')}</BusyLabel> : t('fullScan')}
           </button>
-          <p className="mt-2 text-[10px] text-slate-500">更新 {time(lastUpdated)} · 掃描 {time(lastFullScanAt)}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{lastPlan}</p>
+          <p className="mt-2 text-[10px] text-slate-500">
+            {t('updatedAt', { time: time(lastUpdated) })} · {t('scanShort', { time: time(lastFullScanAt) })}
+          </p>
+          <p className="mt-1 text-[10px] text-slate-500">{planText}</p>
           <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] text-slate-500">
             {Object.entries(counts).slice(0, 4).map(([key, value]) => (
-              <span key={key}>{key}: {value}</span>
+              <span key={key}>{statusLabelByCode(key)}: {value}</span>
             ))}
           </div>
         </div>

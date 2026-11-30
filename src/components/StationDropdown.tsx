@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { searchStations } from '../domain/journey';
+import { useLang } from '../i18n';
 
 interface Props {
   anchorRef: RefObject<HTMLInputElement | null>;
@@ -14,19 +15,20 @@ interface Position { left: number; top: number; width: number; openUp: boolean }
 
 /**
  * Station suggestions rendered in a portal so the panel's overflow cannot clip
- * them, and wide enough that three-character station names stay on one line.
+ * them, and wide enough for the longer English station names.
  */
 export default function StationDropdown({ anchorRef, query, onSelect, onClose, limit = 6 }: Props) {
   const [position, setPosition] = useState<Position | null>(null);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const { lang, t } = useLang();
   const matches = searchStations(query, limit);
 
   useLayoutEffect(() => {
     const input = anchorRef.current;
     if (!input || query.trim() === '') { setPosition(null); return; }
     const rect = input.getBoundingClientRect();
-    const width = Math.max(rect.width, 260);
+    const width = Math.max(rect.width, 272);
     const openUp = window.innerHeight - rect.bottom < 240 && rect.top > 240;
     setPosition({
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
@@ -93,7 +95,7 @@ export default function StationDropdown({ anchorRef, query, onSelect, onClose, l
       style={style}
       className="overflow-auto rounded-lg border border-slate-200 bg-white p-1 shadow-xl"
     >
-      {matches.length === 0 && <li className="px-2 py-2 text-xs text-slate-400">找不到車站</li>}
+      {matches.length === 0 && <li className="px-2 py-2 text-xs text-slate-400">{t('noStationsFound')}</li>}
       {matches.map((station, index) => (
         <li key={station.code}>
           <button
@@ -105,8 +107,17 @@ export default function StationDropdown({ anchorRef, query, onSelect, onClose, l
               index === active ? 'bg-blue-50' : 'hover:bg-blue-50'
             }`}
           >
-            <span className="shrink-0 whitespace-nowrap font-semibold text-ink">{station.nameTc}</span>
-            <span className="min-w-0 flex-1 truncate text-slate-400">{station.nameEn}</span>
+            {lang === 'zh' ? (
+              <>
+                <span className="shrink-0 whitespace-nowrap font-semibold text-ink">{station.nameTc}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-400">{station.nameEn}</span>
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 truncate font-semibold text-ink">{station.nameEn}</span>
+                <span className="shrink-0 whitespace-nowrap text-slate-400">{station.nameTc}</span>
+              </>
+            )}
             <span className="shrink-0 text-[10px] text-slate-400">{station.code}</span>
           </button>
         </li>

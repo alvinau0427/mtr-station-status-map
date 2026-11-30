@@ -90,7 +90,8 @@ describe('aggregator', () => {
     await aggregator.runCycle();
 
     expect(calls.length).toBe(afterFullScan);
-    expect(aggregator.getSnapshot().lastPlan).toContain('略過站點查詢');
+    expect(aggregator.getSnapshot().lastPlan.tc).toContain('略過站點查詢');
+    expect(aggregator.getSnapshot().lastPlan.en).toContain('station queries skipped');
   });
 
   it('repairs a failed station on the next cycle without a full sweep', async () => {
@@ -153,7 +154,8 @@ describe('aggregator', () => {
 
     expect(afterFirst).toBeGreaterThan(1);
     expect(calls.length).toBe(afterFirst);
-    expect(aggregator.getSnapshot().lastPlan).toContain('請稍候');
+    expect(aggregator.getSnapshot().lastPlan.tc).toContain('請稍候');
+    expect(aggregator.getSnapshot().lastPlan.en).toContain('please wait');
   });
 
   it('gzip-compresses the snapshot when the client accepts gzip', () => {

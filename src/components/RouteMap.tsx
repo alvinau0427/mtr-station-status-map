@@ -12,6 +12,7 @@ import {
 } from '../domain/status';
 import StationPopover from './StationPopover';
 import type { Journey } from '../domain/journey';
+import { useLang } from '../i18n';
 
 interface Props {
   observations: Record<string, StationObservation>;
@@ -29,6 +30,7 @@ export default function RouteMap({ observations, lineStatuses, stationResults, j
   const [transform, setTransform] = useState<Transform>({ scale: 1, x: 0, y: 0 });
   const [mapSize, setMapSize] = useState<{ width: number; height: number } | null>(null);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
+  const { t, stationName, statusLabel } = useLang();
   const drag = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null);
   const lastTap = useRef({ time: 0, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -214,7 +216,7 @@ export default function RouteMap({ observations, lineStatuses, stationResults, j
     <div
       ref={containerRef}
       tabIndex={0}
-      aria-label="港鐵路線圖，可用鍵盤方向鍵平移、加减號縮放、Esc 重置"
+      aria-label={t('mapAria')}
       className="relative h-full w-full touch-none select-none overflow-hidden bg-[#e8f4fa] focus:outline-none"
       onKeyDown={(event) => {
         if ((event.target as HTMLElement).closest('input, button, a')) return;
@@ -266,8 +268,8 @@ export default function RouteMap({ observations, lineStatuses, stationResults, j
               key={code}
               type="button"
               data-marker
-              title={`${station.nameTc} — ${status.labelTc}`}
-              aria-label={`${station.nameTc}, ${status.labelTc}`}
+              title={`${stationName(station)} — ${statusLabel(status)}`}
+              aria-label={`${stationName(station)}, ${statusLabel(status)}`}
               onClick={(event) => {
                 event.stopPropagation();
                 setSelected((prev) => (prev === code ? null : code));
@@ -297,7 +299,7 @@ export default function RouteMap({ observations, lineStatuses, stationResults, j
         >
           <div className="flex items-center gap-3 rounded-xl bg-white/90 px-5 py-3 text-sm font-semibold text-ink shadow-lg ring-1 ring-slate-200">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink border-t-transparent" aria-hidden="true" />
-            正在載入車務資料…
+            {t('mapLoading')}
           </div>
         </div>
       )}
@@ -316,8 +318,8 @@ export default function RouteMap({ observations, lineStatuses, stationResults, j
         <button
           type="button"
           onClick={resetView}
-          title="重置視角"
-          aria-label="重置視角"
+          title={t('resetView')}
+          aria-label={t('resetView')}
           className="rounded-lg bg-white p-2 text-ink shadow ring-1 ring-slate-200 hover:brightness-95"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

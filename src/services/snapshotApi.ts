@@ -1,4 +1,5 @@
 import type { LineStatus, StationObservation } from '../domain/status';
+import type { LocalizedText } from '../i18n';
 
 export interface Snapshot {
   observations: StationObservation[];
@@ -6,7 +7,7 @@ export interface Snapshot {
   fetchedAt: string | null;
   lastFullScanAt: number | null;
   scan: { done: number; total: number };
-  lastPlan: string;
+  lastPlan: LocalizedText;
   degraded: boolean;
 }
 
@@ -17,7 +18,9 @@ function isSnapshot(value: unknown): value is Snapshot {
     && typeof candidate.lineStatuses === 'object'
     && candidate.lineStatuses !== null
     && typeof candidate.scan === 'object'
-    && candidate.scan !== null;
+    && candidate.scan !== null
+    && typeof candidate.lastPlan?.tc === 'string'
+    && typeof candidate.lastPlan.en === 'string';
 }
 
 async function get(path: string, init?: RequestInit): Promise<Snapshot> {

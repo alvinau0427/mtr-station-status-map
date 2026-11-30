@@ -1,6 +1,7 @@
 {
   "name": "港鐵車務狀況圖 | MTR Station Status Map",
   "short_name": "MTR Status",
+  "lang": "zh-Hant",
   "description": "Unofficial station-level MTR service status derived from public DATA.GOV.HK / MTR data.",
   "start_url": "/",
   "display": "standalone",

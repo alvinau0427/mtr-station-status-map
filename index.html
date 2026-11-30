@@ -22,10 +22,26 @@
       <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e8f4fa;color:#0b2545;font:600 14px/1.4 system-ui,sans-serif">
         <div style="display:flex;align-items:center;gap:12px;background:#fff;padding:14px 20px;border-radius:12px;box-shadow:0 4px 16px rgba(11,37,69,.15)">
           <span class="boot-spinner"></span>
-          正在載入車務資料…
+          <span id="boot-text">正在載入車務資料…</span>
         </div>
       </div>
     </div>
+    <script>
+      // Match the language React will pick, so the boot splash is not Chinese
+      // for a browser whose locale is English (and vice versa).
+      (function () {
+        var saved;
+        try { saved = localStorage.getItem('mtr-status-lang'); } catch (e) {}
+        var primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+        var lang = saved === 'zh' || saved === 'en'
+          ? saved
+          : (primary.toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+        document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+        document.title = lang === 'zh' ? '港鐵車務狀況圖' : 'MTR Status Map';
+        var text = document.getElementById('boot-text');
+        if (text && lang === 'en') text.textContent = 'Loading service data…';
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

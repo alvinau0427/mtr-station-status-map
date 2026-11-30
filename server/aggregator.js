@@ -79,7 +79,7 @@ export function createAggregator(options = {}) {
   let fetchedAt = null;
   let lastFullScanAt = null;
   let rygFetchedAt = null;
-  let lastPlan = '準備中';
+  let lastPlan = { tc: '準備中', en: 'Preparing' };
   let scan = { done: 0, total: 0 };
   let degradedUntil = 0;
   let queue = [];
@@ -209,10 +209,16 @@ export function createAggregator(options = {}) {
       .sort((a, b) => priority(a.line) - priority(b.line));
     scan = { done: 0, total: queue.length };
     lastPlan = full
-      ? `完整掃描（${lines.length} 條線 / ${queue.length} 站）`
+      ? {
+        tc: `完整掃描（${lines.length} 條線 / ${queue.length} 站）`,
+        en: `Full scan (${lines.length} lines / ${queue.length} stations)`,
+      }
       : queue.length > 0
-        ? `更新 ${lines.join(', ')}（${queue.length} 站）`
-        : '全線正常 · 略過站點查詢';
+        ? {
+          tc: `更新 ${lines.join(', ')}（${queue.length} 站）`,
+          en: `Refreshing ${lines.join(', ')} (${queue.length} stations)`,
+        }
+        : { tc: '全線正常 · 略過站點查詢', en: 'All lines normal · station queries skipped' };
   }
 
   async function processQueue() {
@@ -258,7 +264,8 @@ export function createAggregator(options = {}) {
       await processQueue();
       fetchedAt = iso(nowImpl());
     } catch (error) {
-      lastPlan = `同步失敗：${error instanceof Error ? error.message : String(error)}`;
+      const message = error instanceof Error ? error.message : String(error);
+      lastPlan = { tc: `同步失敗：${message}`, en: `Sync failed: ${message}` };
     } finally {
       cycleInFlight = false;
     }
@@ -311,20 +318,20 @@ export function createAggregator(options = {}) {
     handleRefresh(req, res) {
       if (allowAction('refresh', refreshMinIntervalMs)) {
         forceRyg = true;
-        lastPlan = '已送出更新要求…';
+        lastPlan = { tc: '已送出更新要求…', en: 'Refresh requested…' };
         void runCycle();
       } else {
-        lastPlan = '更新要求已送出，請稍候…';
+        lastPlan = { tc: '更新要求已送出，請稍候…', en: 'Refresh already requested, please wait…' };
       }
       sendJson(req, res, 200, getSnapshot());
     },
     handleFullScan(req, res) {
       if (allowAction('full-scan', fullScanMinIntervalMs)) {
         forceFull = true;
-        lastPlan = '已送出完整掃瞄要求';
+        lastPlan = { tc: '已送出完整掃瞄要求', en: 'Full scan requested' };
         void runCycle();
       } else {
-        lastPlan = '完整掃瞄正在進行，請稍候…';
+        lastPlan = { tc: '完整掃瞄正在進行，請稍候…', en: 'Full scan in progress, please wait…' };
       }
       sendJson(req, res, 200, getSnapshot());
     },

@@ -14,8 +14,10 @@ import {
 import { useStatusSync } from './hooks/useStatusSync';
 import type { Snapshot } from './services/snapshotApi';
 import { faviconDataUrl, faviconStatus } from './utils/favicon';
+import { useLang } from './i18n';
 
 export default function App({ initialSnapshot }: { initialSnapshot?: Snapshot }) {
+  const { t } = useLang();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [journey, setJourney] = useState<Journey | null>(null);
   const [focusCode, setFocusCode] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function App({ initialSnapshot }: { initialSnapshot?: Snapshot })
   const counts = useMemo(() => {
     const result: Record<string, number> = {};
     for (const status of Object.values(stationResults)) {
-      const key = status.labelTc;
+      const key = status.status;
       result[key] = (result[key] ?? 0) + 1;
     }
     return result;
@@ -94,13 +96,13 @@ export default function App({ initialSnapshot }: { initialSnapshot?: Snapshot })
         <p
           onClick={() => setFooterOpen((value) => !value)}
           className={`cursor-pointer text-right sm:cursor-default ${footerOpen ? '' : 'truncate'} sm:truncate`}
-          title="點按查看完整說明"
+          title={t('footerHint')}
         >
-          本網站所示站點狀態為依據公開數據之推論結果，僅供參考；實際車務安排請以
-          <a href="https://www.mtr.com.hk/" target="_blank" rel="noopener noreferrer" className="mx-1 underline hover:text-ink">港鐵官方公告</a>
-          為準。路線圖版權屬
-          <a href="https://www.mtr.com.hk/en/customer/services/system_map.html" target="_blank" rel="noopener noreferrer" className="mx-1 underline hover:text-ink">港鐵有限公司</a>
-          所有，本網站屬非官方演示項目。
+          {t('footer')}
+          <a href="https://www.mtr.com.hk/" target="_blank" rel="noopener noreferrer" className="mx-1 underline hover:text-ink">{t('mtrOfficial')}</a>
+          {t('footerCopyright')}
+          <a href="https://www.mtr.com.hk/en/customer/services/system_map.html" target="_blank" rel="noopener noreferrer" className="mx-1 underline hover:text-ink">{t('mtrCompany')}</a>
+          {t('footerNonOfficial')}
         </p>
       </footer>
     </div>
